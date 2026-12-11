@@ -4,6 +4,8 @@ import co.escampa.api.dto.ErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -25,7 +27,7 @@ public class ManejadorDeErrores {
         ex.getBindingResult().getFieldErrors()
                 .forEach(error -> campos.putIfAbsent(error.getField(), error.getDefaultMessage()));
 
-        return responder(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), "Revisa los datos de la tarea", campos));
+        return responder(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), "Revisa los datos enviados", campos));
     }
 
     // JSON mal formado, una fecha que no es AAAA-MM-DD o un valor que no existe en un enum
@@ -51,6 +53,24 @@ public class ManejadorDeErrores {
     public ResponseEntity<ErrorResponse> reglaDeNegocio(ReglaDeNegocioException ex) {
         Map<String, String> campos = ex.getCampo() == null ? Map.of() : Map.of(ex.getCampo(), ex.getMessage());
         return responder(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), ex.getMessage(), campos));
+    }
+
+    @ExceptionHandler(CredencialesInvalidasException.class)
+    public ResponseEntity<ErrorResponse> credencialesInvalidas(CredencialesInvalidasException ex) {
+        return responder(ErrorResponse.sinCampos(HttpStatus.UNAUTHORIZED.value(), ex.getMessage()));
+    }
+
+    // Llega desde Spring Security (SecurityConfig): falta el token, está mal firmado o ya venció
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErrorResponse> sinAutenticar(AuthenticationException ex) {
+        return responder(ErrorResponse.sinCampos(HttpStatus.UNAUTHORIZED.value(),
+                "Inicia sesión para continuar: falta el token o ya venció"));
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> accesoDenegado(AccessDeniedException ex) {
+        return responder(ErrorResponse.sinCampos(HttpStatus.FORBIDDEN.value(),
+                "No tienes permiso para hacer esto"));
     }
 
     private ResponseEntity<ErrorResponse> responder(ErrorResponse error) {

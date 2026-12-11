@@ -4,6 +4,7 @@ import co.escampa.api.model.Task;
 import co.escampa.api.model.TaskCategory;
 import co.escampa.api.model.TaskPriority;
 import co.escampa.api.model.TaskStatus;
+import co.escampa.api.model.Usuario;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -42,8 +43,8 @@ public record TaskRequest(
         TaskCategory category
 ) {
 
-    public Task aEntidad() {
-        return new Task(name.strip(), description.strip(), dueDate, status, priority, category);
+    public Task aEntidad(Usuario usuario) {
+        return new Task(usuario, name.strip(), description.strip(), dueDate, status, priority, category);
     }
 
     public void aplicarA(Task task) {

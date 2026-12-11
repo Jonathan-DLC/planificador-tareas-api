@@ -6,7 +6,10 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
@@ -49,12 +52,18 @@ public class Task {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    // Dueño de la tarea. LAZY: el usuario solo se carga si se pide
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "usuario_id", nullable = false, updatable = false)
+    private Usuario usuario;
+
     // JPA necesita un constructor vacío; es protected para que el código use el completo
     protected Task() {
     }
 
-    public Task(String name, String description, LocalDate dueDate,
+    public Task(Usuario usuario, String name, String description, LocalDate dueDate,
                 TaskStatus status, TaskPriority priority, TaskCategory category) {
+        this.usuario = usuario;
         this.name = name;
         this.description = description;
         this.dueDate = dueDate;
