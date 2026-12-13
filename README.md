@@ -149,7 +149,7 @@ Prueban el service de tareas, el de cuentas y la capa web con la seguridad real:
 
 ## Publicación en Render
 
-El `Dockerfile` compila el proyecto con `mvnw` y lo ejecuta en una imagen solo con el entorno de ejecución de Java 25, limitando la memoria a los 512 MB del plan gratuito. En Render el servicio es un **Web Service** con entorno **Docker**, y sus variables de entorno son `DB_URL`, `DB_USUARIO`, `DB_CLAVE` y `JWT_SECRETO`. El puerto lo asigna Render con la variable `PORT`.
+El `Dockerfile` compila el proyecto con `mvnw` y lo ejecuta en una imagen solo con el entorno de ejecución de Java 25, limitando la memoria a los 512 MB del plan gratuito. En Render el servicio es un **Web Service** con entorno **Docker**, y sus variables de entorno son `DB_URL`, `DB_USUARIO`, `DB_CLAVE` y `JWT_SECRETO`. El puerto lo asigna Render con la variable `PORT`. Cada push a `main` vuelve a desplegar la API.
 
 ## Autor
 
