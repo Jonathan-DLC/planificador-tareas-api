@@ -6,12 +6,15 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import java.util.Comparator;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -20,11 +23,20 @@ import java.util.TreeMap;
 @RestControllerAdvice
 public class ManejadorDeErrores {
 
+    private static final Set<String> OBLIGATORIAS = Set.of("NotBlank", "NotNull", "NotEmpty");
+
+    // Un campo vacío incumple a la vez @NotBlank y @Size, y Spring no garantiza en qué orden
+    // llegan. Primero va "es obligatorio", para que el mensaje sea siempre el mismo.
+    private static final Comparator<FieldError> LO_OBLIGATORIO_PRIMERO = Comparator
+            .comparing((FieldError error) -> !OBLIGATORIAS.contains(error.getCode()))
+            .thenComparing(error -> String.valueOf(error.getDefaultMessage()));
+
     // @Valid falló: se devuelve un mensaje por cada campo, ordenados por nombre
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> datosInvalidos(MethodArgumentNotValidException ex) {
         Map<String, String> campos = new TreeMap<>();
-        ex.getBindingResult().getFieldErrors()
+        ex.getBindingResult().getFieldErrors().stream()
+                .sorted(LO_OBLIGATORIO_PRIMERO)
                 .forEach(error -> campos.putIfAbsent(error.getField(), error.getDefaultMessage()));
 
         return responder(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), "Revisa los datos enviados", campos));
