@@ -116,6 +116,17 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.campos.dueDate").value("La fecha de entrega es obligatoria"));
     }
 
+    // El nombre vacío incumple @NotBlank y @Size a la vez: siempre debe ganar "es obligatorio"
+    @Test
+    void unNombreVacioDiceQueEsObligatorioYNoQueEsCorto() throws Exception {
+        mockMvc.perform(post("/api/tasks").with(usuario(1L))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(TAREA_VALIDA.replace("Repasar Flexbox", "")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.name").value("El nombre es obligatorio"));
+        verifyNoInteractions(taskService);
+    }
+
     @Test
     void unEstadoQueNoExisteDevuelve400() throws Exception {
         mockMvc.perform(post("/api/tasks").with(usuario(1L))
